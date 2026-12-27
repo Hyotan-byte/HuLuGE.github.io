@@ -1,0 +1,1203 @@
+/* One timer, three independent compositions. Only the artwork and grouping change. */
+#modal.aura[open] {
+  --pad: max(env(safe-area-inset-left), env(safe-area-inset-right), clamp(24px, 4.2vw, 78px));
+  --head: clamp(76px, 11dvh, 112px);
+  --sky-light: var(--sky);
+  --pink-light: #ffe3ec;
+  --cream: #fff2df;
+  --mist: #fff6f4;
+  --time: #fffaf0;
+  --control: var(--wine);
+  --control-text: #fffaf5;
+  --track: #fff8ea90;
+  padding: 0;
+  inset: 0;
+  position: fixed;
+  width: 100%;
+  height: 100dvh;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  background: var(--mist);
+  isolation: isolate;
+  color: var(--ink);
+  box-shadow: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+  display: block;
+}
+#modal.aura::backdrop {
+  background: var(--bg);
+  backdrop-filter: none;
+}
+[data-theme='dark'] #modal.aura[open] {
+  --sky-light: #272137;
+  --pink-light: #462136;
+  --cream: #502430;
+  --mist: #261622;
+  --control: #ffe5d8;
+  --control-text: #56243c;
+  --track: #fff5d97c;
+}
+.aura::before,
+.aura::after {
+  position: fixed;
+  inset: 0;
+  content: '';
+  pointer-events: none;
+  z-index: -1;
+}
+.aura::before {
+  background:
+    radial-gradient(ellipse 66% 62% at 51% 103%, var(--cream), transparent 90%),
+    radial-gradient(ellipse 83% 84% at 104% 14%, var(--sky-light), transparent 72%),
+    radial-gradient(ellipse 79% 87% at -4% 56%, var(--pink-light), transparent 77%), var(--mist);
+}
+.aura::after {
+  z-index: 2;
+  opacity: 0.17;
+  background-image: var(--paper-noise);
+  mix-blend-mode: multiply;
+}
+[data-theme='dark'] .aura::after {
+  mix-blend-mode: soft-light;
+  opacity: 0.48;
+}
+.sun-head {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 12px;
+  align-items: center;
+  z-index: 4;
+  padding: 0 var(--pad);
+  height: var(--head);
+}
+.sun-title,
+.sun-tools {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.sun-title h2 {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.sun-title #close {
+  background: var(--glass);
+  border: 1px solid var(--edge-light);
+  margin-right: 5px;
+}
+.sun-title #close:hover {
+  background: var(--paper);
+}
+.sun-tools {
+  justify-content: flex-end;
+}
+.sun-tools .tool,
+.sun-title .tool {
+  width: 44px;
+  height: 44px;
+}
+.sun-tools .tool:hover {
+  background: var(--veil);
+}
+.sun-stage {
+  min-height: calc(100dvh - var(--head));
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  padding: 0 var(--pad) max(5vh, 36px);
+  isolation: isolate;
+}
+.sun-face {
+  position: relative;
+  display: grid;
+  isolation: isolate;
+  place-items: center;
+}
+.sun-wash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+.sun-wash i {
+  display: block;
+  position: absolute;
+}
+.aura-time {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 0.062em;
+  align-items: center;
+  justify-content: center;
+  font:
+    300 140px/0.96 'dm-sans',
+    sans-serif;
+  font-feature-settings: 'tnum' 1;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 8px #78212226;
+  color: var(--time);
+  user-select: none;
+}
+.aura-time .numerals {
+  display: inline-grid;
+  grid-template-columns: repeat(2, 0.595em);
+  justify-content: center;
+  position: relative;
+}
+.aura-time .numerals i {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-style: normal;
+}
+.separator {
+  display: flex;
+  flex-direction: column;
+  gap: 0.206em;
+}
+.separator i {
+  width: 0.078em;
+  height: 0.078em;
+  min-width: 6px;
+  min-height: 6px;
+  background: currentColor;
+  border-radius: 100%;
+}
+.sun-face #finished {
+  position: absolute;
+  bottom: 12%;
+  background: #56243ce6;
+  color: #fff7f3;
+  z-index: 3;
+  white-space: nowrap;
+}
+.orbit,
+.tideline {
+  display: none;
+  pointer-events: none;
+  overflow: visible;
+  fill: none;
+  stroke: var(--track);
+}
+.orbit circle,
+.tideline path,
+.tideline use {
+  stroke-width: 1.3;
+  vector-effect: non-scaling-stroke;
+}
+.sun-face .elapsed {
+  stroke: var(--time);
+  stroke-dasharray: var(--elapsed) 1;
+  stroke-width: 2;
+}
+.bead,
+.pearl {
+  fill: var(--time);
+  stroke: transparent;
+  filter: drop-shadow(0 2px 4px #70323e42);
+}
+.bead {
+  transform: rotate(calc(var(--elapsed) * 1turn));
+  transform-origin: 300px 300px;
+}
+.aura .clockbar {
+  padding: 0;
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+}
+.aura .durations {
+  gap: 5px;
+  flex-wrap: nowrap;
+  display: flex;
+  justify-content: center;
+  margin: 0;
+}
+.aura .durations .chip {
+  color: var(--mid);
+  min-width: 60px;
+  font-weight: 500;
+  height: 42px;
+  padding: 0 15px;
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 15px;
+}
+.aura .durations .chip:enabled:hover {
+  background: var(--glass);
+  color: var(--ink);
+}
+.aura .durations .chip[aria-pressed='true'] {
+  color: var(--ink);
+  font-weight: 700;
+  background: var(--paper);
+  box-shadow: 0 3px 14px #81384a10;
+  border-color: var(--edge-light);
+}
+.aura .durations .chip:disabled:not([aria-pressed='true']) {
+  opacity: 0.68;
+}
+.aura .clock-buttons {
+  margin: 0;
+  gap: 18px;
+  flex-wrap: nowrap;
+}
+.aura .clock-buttons button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: var(--ink);
+  background: var(--glass);
+  border: 1px solid var(--edge-light);
+  width: 54px;
+  height: 54px;
+  backdrop-filter: blur(10px);
+}
+.aura .clock-buttons .circle:hover {
+  background: var(--paper);
+  color: var(--highlight);
+}
+.aura .clock-buttons #start {
+  border: none;
+  color: var(--control-text);
+  background: var(--control);
+  width: 169px;
+  height: 60px;
+  border-radius: 50px;
+  gap: 10px;
+  letter-spacing: 0.06em;
+  font-size: 17px;
+  font-weight: 500;
+  padding: 0 23px;
+  box-shadow: 0 7px 20px -6px #56243c47;
+}
+.aura .clock-buttons #start:hover {
+  filter: brightness(1.125);
+  box-shadow: 0 7px 24px -4px #56243c57;
+}
+.aura #custom-form:not([hidden]) {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translate(-50%, -9px);
+  padding: 14px;
+  box-shadow: 0 10px 35px #56243c29;
+  border-radius: 20px;
+  background: var(--paper);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  gap: 11px;
+  white-space: nowrap;
+  margin: 0;
+}
+/* A. A soft, sunlit disk with a single bright bead recording elapsed time. */
+[data-layout='halo'] .aura .sun-stage {
+  --sun: min(61dvh, 68vw, calc(100dvh - 302px), 780px);
+  row-gap: clamp(20px, 4dvh, 42px);
+}
+[data-layout='halo'] .sun-face {
+  height: var(--sun);
+  width: var(--sun);
+}
+[data-layout='halo'] .aura-time {
+  font-size: calc(var(--sun) * 0.32);
+  margin-top: -0.015em;
+}
+[data-layout='halo'] .sun-wash {
+  inset: -13%;
+  border-radius: 50%;
+  transform: rotate(-12deg);
+  background:
+    radial-gradient(ellipse 57% 34% at 51% 51%, #db3836 2%, #e64039ee 42%, #f3463d8c 72%, transparent 96%),
+    radial-gradient(ellipse 39% 30% at 44% 79%, var(--gold) 13%, #ffb73d 42%, transparent 72%),
+    radial-gradient(ellipse 42% 41% at 70% 38%, #ffa74b, #f86a32 46%, transparent 77%),
+    radial-gradient(ellipse 54% 50% at 42% 49%, var(--flare) 12%, #ff6772 53%, #ff77a089 77%, transparent 96%);
+  filter: blur(calc(var(--sun) * 0.049));
+}
+[data-layout='halo'] .sun-wash i:first-child {
+  inset: -9% -17% -5%;
+  background:
+    radial-gradient(ellipse 40% 24% at 31% 73%, #ff648676, transparent),
+    radial-gradient(ellipse 22% 26% at 74% 76%, #ffb54b93, transparent);
+}
+[data-layout='halo'] .sun-wash i:last-child {
+  inset: 16% 0 11%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse 45% 32% at 49% 48%, #ce2c3a94, #e5413678 74%, transparent);
+}
+[data-layout='halo'] .sun-face::before {
+  position: absolute;
+  content: '';
+  inset: 17% -9%;
+  z-index: 0;
+  background: radial-gradient(ellipse 53% 38%, #c6293821, #c629386e 71%, transparent);
+  filter: blur(calc(var(--sun) * 0.032));
+}
+[data-layout='halo'] .orbit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+[data-layout='halo'] .aura .clockbar {
+  gap: clamp(13px, 2.7dvh, 28px);
+}
+/* B. The current position runs along a low, sloping shoreline. */
+[data-layout='shore'] .aura::before {
+  background:
+    radial-gradient(ellipse 65% 72% at 100% 8%, var(--sky-light), transparent),
+    linear-gradient(162deg, var(--cream), var(--mist) 54%, var(--pink-light));
+}
+[data-layout='shore'] .aura .sun-stage {
+  display: grid;
+  grid-template-columns: 60% 40%;
+  grid-template-rows: auto;
+  align-content: center;
+  justify-content: center;
+  max-width: 2100px;
+  margin: 0 auto;
+  padding: 0 3vw 9dvh;
+  align-items: center;
+}
+[data-layout='shore'] .sun-face {
+  width: 100%;
+  height: clamp(288px, min(60dvh, 46vw), 860px);
+}
+[data-layout='shore'] .sun-wash {
+  inset: -18% -13% -49% -46%;
+  transform: rotate(-12deg);
+  background:
+    radial-gradient(ellipse 37% 24% at 60% 40%, #cd2934 0%, #df3832 60%, #f85d3b66 78%, transparent),
+    radial-gradient(ellipse 39% 45% at 59% 47%, var(--flare) 32%, #ff7362a1 72%, transparent),
+    radial-gradient(ellipse 56% 38% at 29% 25%, var(--rose) 8%, #ff668e 54%, transparent),
+    radial-gradient(ellipse 41% 55% at 41% 72%, #ffdf5a 22%, #ff9439aa 59%, transparent);
+  filter: blur(min(3.5vw, 6dvh));
+}
+[data-layout='shore'] .sun-wash i:first-child {
+  inset: 14% 2% 9% -10%;
+  transform: rotate(19deg);
+  background: radial-gradient(ellipse 67% 30% at 24% 74%, #ffe656b8 4%, #ffb8388c 54%, transparent 100%);
+}
+[data-layout='shore'] .sun-wash i:last-child {
+  inset: 12% 0 12% -12%;
+  transform: rotate(9deg);
+  background: radial-gradient(ellipse 37% 27% at 63% 34%, #c53335b3, #da3836ee 72%, transparent);
+}
+[data-layout='shore'] .sun-face::before {
+  content: '';
+  position: absolute;
+  inset: 6% -4% 16%;
+  background: radial-gradient(ellipse 53% 47%, #bb242a21, #c6283369 68%, transparent);
+  filter: blur(min(2vw, 3vh));
+}
+[data-layout='shore'] .tideline {
+  display: block;
+  position: absolute;
+  top: 64%;
+  width: 86%;
+  stroke-width: 1.5;
+  filter: drop-shadow(0 2px 8px #ba3e296b);
+}
+[data-layout='shore'] .aura-time {
+  font-size: min(17.65vw, 30dvh, 385px);
+  letter-spacing: 0;
+  transform: translateY(-0.12em);
+}
+[data-layout='shore'] .aura .clockbar {
+  gap: 40px;
+  flex-direction: column;
+  align-items: center;
+}
+[data-layout='shore'] .aura .durations {
+  gap: 2px;
+}
+[data-layout='shore'] .aura .clock-buttons {
+  gap: 27px;
+}
+[data-layout='shore'] .aura .clock-buttons #start {
+  border-radius: 50%;
+  width: 132px;
+  height: 132px;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  background: linear-gradient(145deg, #a13647, #72203b 85%);
+  color: #fffaf4;
+}
+[data-layout='shore'] #start .ic {
+  width: 29px;
+  height: 29px;
+}
+[data-layout='shore'] .sun-tools #focus {
+  background: var(--glass);
+}
+/* C. Stacked minutes and seconds, two curved petals and a pair of quiet control rails. */
+[data-layout='petal'] .aura::before {
+  background:
+    radial-gradient(ellipse 66% 77% at 15% 104%, var(--sky-light), transparent 82%),
+    radial-gradient(ellipse 60% 84% at 84% 0, var(--pink-light), transparent 79%),
+    radial-gradient(ellipse 35% 62% at 50% 51%, var(--cream), var(--mist));
+}
+[data-layout='petal'] .sun-stage {
+  --flower: min(69dvh, 56vw, 800px);
+  grid-template-columns: 1fr var(--flower) 1fr;
+  grid-template-rows: auto;
+  align-items: center;
+  padding-bottom: var(--head);
+}
+[data-layout='petal'] .sun-face {
+  grid-area: 1/2;
+  width: var(--flower);
+  height: var(--flower);
+}
+[data-layout='petal'] .sun-wash {
+  transform: rotate(-23deg);
+  inset: -2%;
+}
+[data-layout='petal'] .sun-wash::before,
+[data-layout='petal'] .sun-wash::after {
+  position: absolute;
+  content: '';
+  filter: blur(calc(var(--flower) * 0.09));
+  border-radius: 68% 41% 75% 33%/62% 54% 49% 65%;
+}
+[data-layout='petal'] .sun-wash::before {
+  background: var(--rose);
+  inset: -4% 16% 41% -7%;
+  transform: rotate(-16deg);
+}
+[data-layout='petal'] .sun-wash::after {
+  background: #ffb746;
+  inset: 36% -6% -1% 29%;
+  transform: rotate(-9deg);
+  z-index: -1;
+}
+[data-layout='petal'] .sun-wash i {
+  border-radius: 77% 35% 59% 41%/79% 45% 61% 35%;
+  box-shadow: inset 12px 19px 55px #fff8cd36;
+  filter: blur(calc(var(--flower) * 0.022));
+}
+[data-layout='petal'] .sun-wash i:first-child {
+  z-index: 1;
+  inset: 3% 10% 43% 4%;
+  transform: rotate(9deg);
+  background: radial-gradient(ellipse at 60% 56%, #b51d3c, #ce2644 40%, #f65761 60%, #fda4ae 86%, #ffe4bb);
+}
+[data-layout='petal'] .sun-wash i:last-child {
+  z-index: 1;
+  inset: 42% 4% 3% 10%;
+  transform: rotate(187deg);
+  background: radial-gradient(ellipse at 61% 56%, #bf2328, #cd312c 41%, #f85d3b 62%, #ffae48 80%, #ffe656);
+}
+[data-layout='petal'] .aura-time {
+  font-size: calc(var(--flower) * 0.28);
+  flex-direction: column;
+  gap: calc(var(--flower) * 0.115);
+  line-height: 1;
+}
+[data-layout='petal'] .numerals:after {
+  content: attr(data-unit);
+  position: absolute;
+  right: -1.35em;
+  top: 50%;
+  transform: translateY(-50%);
+  font:
+    500 max(0.105em, 14px)/1.4 'PingFang SC',
+    system-ui,
+    sans-serif;
+}
+[data-layout='petal'] .separator {
+  display: none;
+}
+[data-layout='petal'] .aura .clockbar {
+  display: contents;
+}
+[data-layout='petal'] .aura .durations {
+  grid-area: 1/1;
+  flex-direction: column;
+  gap: clamp(8px, 1.6dvh, 22px);
+  justify-self: end;
+  margin-right: 6vw;
+}
+[data-layout='petal'] .durations .chip {
+  width: 90px;
+  height: 47px;
+}
+[data-layout='petal'] .aura .clock-buttons {
+  grid-area: 1/3;
+  flex-direction: column;
+  justify-self: start;
+  margin-left: 6vw;
+  gap: 28px;
+}
+[data-layout='petal'] .aura .clock-buttons #start {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  font-size: 16px;
+}
+[data-layout='petal'] .aura #start .ic {
+  width: 24px;
+  height: 24px;
+}
+[data-layout='petal'] #finished {
+  bottom: 1%;
+}
+
+.sun-scene {
+  overflow: clip;
+  position: relative;
+  min-height: 100%;
+}
+/* A quiet focus view keeps just the running time, transport and a way back. */
+#modal.aura.immersive .sun-head {
+  position: absolute;
+  inset: max(14px, env(safe-area-inset-top)) var(--pad) auto auto;
+  display: block;
+  height: auto;
+  padding: 0;
+}
+#modal.aura.immersive .sun-title,
+#modal.aura.immersive .layouts,
+#modal.aura.immersive .durations,
+#modal.aura.immersive #custom-form {
+  display: none;
+}
+#modal.aura.immersive #focus {
+  background: var(--veil);
+  color: var(--ink);
+  border: 1px solid var(--edge-light);
+}
+#modal.aura.immersive .sun-stage {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 100%;
+  place-items: center;
+  padding: 40px var(--pad) max(106px, env(safe-area-inset-bottom));
+  --sun: min(76dvh, 81vw, calc(100dvh - 150px), 1110px);
+  --flower: min(74dvh, 75vw, calc(100dvh - 150px), 1050px);
+}
+#modal.aura.immersive .sun-face {
+  grid-area: 1/1;
+}
+#modal.aura.immersive .clockbar {
+  display: flex;
+  position: fixed;
+  top: auto;
+  bottom: max(25px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  gap: 0;
+}
+#modal.aura.immersive .clock-buttons {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 13px;
+  margin: 0;
+}
+#modal.aura.immersive .clock-buttons #start {
+  width: 144px;
+  height: 50px;
+  flex-direction: row;
+  font-size: 15px;
+  border-radius: 60px;
+  color: var(--control-text);
+  background: var(--control);
+  padding: 0;
+}
+#modal.aura.immersive #start .ic {
+  width: 18px;
+  height: 18px;
+}
+#modal.aura.immersive .clock-buttons .circle {
+  width: 46px;
+  height: 46px;
+  background: var(--veil);
+  color: var(--ink);
+}
+[data-layout='shore'] #modal.aura.immersive .sun-face {
+  width: min(92vw, 130dvh, 1650px);
+  height: min(71dvh, 73vw, 850px);
+}
+[data-layout='shore'] #modal.aura.immersive .aura-time {
+  font-size: min(29vw, 36dvh, 475px);
+}
+[data-layout='petal'] .aura:not(.immersive) #custom-form:not([hidden]) {
+  flex-direction: column;
+  top: 50%;
+  bottom: auto;
+  left: calc(44vw - var(--flower) / 2 + 18px);
+  transform: translateY(-50%);
+}
+[data-layout='petal'] .aura:not(.immersive) #custom-form button {
+  align-self: stretch;
+}
+.aura #custom-form input {
+  background: var(--soft);
+  border-radius: 12px;
+}
+.aura #custom-form label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.aura #custom-form input:focus-visible {
+  outline-width: 2px;
+  outline-offset: 2px;
+}
+.aura .sun-title > svg {
+  width: 34px;
+  height: 34px;
+}
+.aura #start .ic {
+  flex-shrink: 0;
+}
+.aura #finished {
+  font-size: clamp(13px, 2vw, 16px);
+}
+.aura .clockbar button,
+.sun-tools button,
+.sun-title button {
+  touch-action: manipulation;
+}
+[data-theme='dark'] .aura .sun-wash {
+  filter: brightness(0.94) saturate(0.94);
+}
+[data-theme='dark'][data-layout='halo'] .aura .sun-wash {
+  filter: blur(calc(var(--sun) * 0.049)) brightness(0.94);
+}
+[data-theme='dark'][data-layout='shore'] .aura .sun-wash {
+  filter: blur(min(3.5vw, 6dvh)) brightness(0.92);
+}
+[data-theme='dark'][data-layout='shore'] .aura .clock-buttons #start {
+  background: var(--control);
+  color: var(--control-text);
+}
+@media (max-width: 1100px) {
+  .sun-tools {
+    gap: 2px;
+  }
+  [data-layout='shore'] .aura .sun-stage {
+    grid-template-columns: 57% 43%;
+    padding-inline: 2vw;
+  }
+  [data-layout='shore'] .aura-time {
+    font-size: min(17.4vw, 30dvh);
+  }
+  [data-layout='shore'] .aura .durations .chip {
+    padding-inline: 11px;
+    min-width: 55px;
+  }
+  [data-layout='shore'] .aura .clock-buttons #start {
+    width: 115px;
+    height: 115px;
+  }
+  [data-layout='shore'] .aura .clock-buttons {
+    gap: 24px;
+  }
+  [data-layout='petal'] .sun-stage {
+    --flower: min(67dvh, 53vw, 760px);
+  }
+  [data-layout='petal'] .aura .clock-buttons #start {
+    width: 103px;
+    height: 103px;
+  }
+}
+@media (min-width: 821px) and (max-height: 660px) {
+  #modal.aura[open] {
+    --head: 65px;
+  }
+  [data-layout='halo'] .aura .sun-stage {
+    --sun: min(calc(100dvh - 240px), 55vw);
+    row-gap: 15px;
+    padding-bottom: 20px;
+  }
+  [data-layout='petal'] .sun-stage {
+    padding-bottom: 7vh;
+  }
+  [data-layout='petal'] #finished {
+    bottom: 0;
+  }
+  .aura .clock-buttons #start {
+    height: 54px;
+  }
+}
+@media (max-width: 820px) {
+  #modal.aura[open] {
+    --head: calc(121px + env(safe-area-inset-top));
+    --pad: max(clamp(12px, 4vw, 26px), env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+  .sun-head {
+    grid-template-columns: 1fr auto;
+    grid-template-rows: 48px 48px;
+    align-content: center;
+    gap: 9px 2px;
+    padding-top: env(safe-area-inset-top);
+  }
+  .sun-head .layouts {
+    grid-area: 2/1/3/-1;
+    justify-self: center;
+  }
+  .sun-tools {
+    grid-area: 1/2;
+    gap: 1px;
+  }
+  .sun-title {
+    gap: 8px;
+  }
+  .sun-title h2 {
+    font-size: 18px;
+    letter-spacing: 0.02em;
+  }
+  .sun-title #close {
+    margin: 0;
+  }
+  .sun-tools .tool,
+  .sun-title .tool {
+    height: 42px;
+    width: 42px;
+  }
+  .sun-head .layouts button {
+    min-height: 38px;
+    gap: 6px;
+    padding: 0 clamp(11px, 4vw, 24px);
+  }
+  .aura .durations {
+    gap: 3px;
+  }
+  .aura .durations .chip,
+  [data-layout='shore'] .aura .durations .chip {
+    padding: 0 clamp(6px, 2.8vw, 14px);
+    min-width: min(15vw, 68px);
+    height: 43px;
+    font-size: 14px;
+  }
+  .aura .clock-buttons {
+    gap: 17px;
+  }
+  .aura .clock-buttons #start {
+    width: clamp(145px, 44vw, 182px);
+  }
+  .aura .clock-buttons .circle {
+    width: 50px;
+    height: 50px;
+  }
+  .aura #custom-form:not([hidden]) {
+    padding: 12px;
+    gap: 9px;
+  }
+  .aura #custom-form .btn {
+    padding: 0 15px;
+  }
+  .aura .sun-stage,
+  [data-layout] .aura:not(.immersive) .sun-stage {
+    --bottom: max(27px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-evenly;
+    gap: clamp(15px, 3vh, 30px);
+    min-height: calc(100dvh - var(--head));
+    padding: max(12px, 2dvh) var(--pad) var(--bottom);
+  }
+  .aura .sun-face {
+    flex: none;
+  }
+  [data-layout='halo'] .aura .sun-stage {
+    --sun: min(89vw, calc(100dvh - var(--head) - var(--bottom) - 5dvh - 133px), 665px);
+  }
+  [data-layout='halo'] .aura .clockbar {
+    gap: clamp(16px, 3dvh, 28px);
+  }
+  [data-layout='halo'] .aura-time {
+    font-size: calc(var(--sun) * 0.325);
+  }
+  [data-layout='shore'] .sun-face {
+    height: min(86vw, 44dvh, 552px);
+    width: min(100vw, 760px);
+  }
+  [data-layout='shore'] .sun-wash {
+    inset: -7% -22% -29% -32%;
+    transform: rotate(-8deg);
+    background:
+      radial-gradient(ellipse 38% 24% at 53% 40%, #cc2837 8%, #e03833 62%, #f85d3b66 83%, transparent),
+      radial-gradient(ellipse 39% 33% at 60% 50%, var(--flare) 37%, #ff7362a1 72%, transparent),
+      radial-gradient(ellipse 56% 37% at 31% 32%, var(--rose) 8%, #ff668e 54%, transparent),
+      radial-gradient(ellipse 42% 37% at 41% 59%, #ffdf5a 22%, #ff9439aa 59%, transparent);
+    filter: blur(4.5vw);
+  }
+  [data-layout='shore'] .sun-wash i:first-child {
+    background: radial-gradient(ellipse 60% 27% at 34% 67%, #ffe656ed 4%, #ffb8389c 56%, transparent);
+  }
+  [data-layout='shore'] .sun-wash i:last-child {
+    background: radial-gradient(ellipse 41% 28% at 57% 37%, #c73837d1, #d22d32ca 74%, transparent);
+  }
+  [data-layout='shore'] .aura-time {
+    font-size: min(31vw, 31dvh, 219px);
+  }
+  [data-layout='shore'] .tideline {
+    width: 90%;
+    top: 63%;
+  }
+  [data-layout='shore'] .aura .clockbar {
+    gap: clamp(14px, 2.9dvh, 30px);
+  }
+  [data-layout='shore'] .aura .clock-buttons #start {
+    width: clamp(86px, 13dvh, 120px);
+    height: clamp(86px, 13dvh, 120px);
+    font-size: 16px;
+    gap: 4px;
+  }
+  [data-layout='shore'] .aura #start .ic {
+    height: 24px;
+    width: 24px;
+  }
+  [data-layout='shore'] #finished {
+    bottom: 4%;
+  }
+  [data-layout='petal'] .sun-stage {
+    --flower: min(97vw, calc(100dvh - var(--head) - var(--bottom) - 5dvh - 134px), 665px);
+  }
+  [data-layout='petal'] .aura .clockbar {
+    display: flex;
+    gap: clamp(15px, 2.9dvh, 29px);
+  }
+  [data-layout='petal'] .aura .clock-buttons,
+  [data-layout='petal'] .aura .durations {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    margin: 0;
+    gap: 3px;
+  }
+  [data-layout='petal'] .aura .clock-buttons {
+    gap: 17px;
+  }
+  [data-layout='petal'] .aura .durations .chip {
+    width: auto;
+  }
+  [data-layout='petal'] .aura .clock-buttons #start {
+    width: clamp(145px, 44vw, 182px);
+    height: 60px;
+    border-radius: 40px 65px;
+    flex-direction: row;
+    font-size: 17px;
+    gap: 9px;
+  }
+  [data-layout='petal'] .aura #start .ic {
+    width: 20px;
+    height: 20px;
+  }
+  [data-layout='petal'] .aura:not(.immersive) #custom-form:not([hidden]) {
+    flex-direction: row;
+    left: 50%;
+    top: auto;
+    bottom: 100%;
+    transform: translate(-50%, -8px);
+  }
+  [data-layout='petal'] .numerals:after {
+    font-size: max(0.13em, 13px);
+    right: -1.21em;
+  }
+  [data-layout='petal'] .aura #finished {
+    bottom: -3%;
+  }
+  #modal.aura.immersive .sun-stage {
+    --sun: min(90vw, calc(100dvh - 150px));
+    --flower: min(97vw, calc(100dvh - 150px));
+    display: grid;
+    padding-bottom: 100px;
+  }
+  [data-layout='shore'] #modal.aura.immersive .sun-face {
+    width: 100vw;
+    height: min(76dvh, 97vw);
+  }
+  [data-layout='shore'] #modal.aura.immersive .aura-time {
+    font-size: min(32.5vw, 37dvh);
+  }
+}
+@media (max-width: 370px) {
+  .sun-tools .tool,
+  .sun-title .tool {
+    width: 36px;
+    height: 38px;
+  }
+  .sun-title h2 {
+    font-size: 16px;
+  }
+  .aura .durations .chip,
+  [data-layout='shore'] .aura .durations .chip {
+    font-size: 13px;
+    padding: 0 7px;
+    min-width: 16vw;
+  }
+  .aura #custom-form input {
+    width: 58px;
+    padding: 8px;
+  }
+  .aura #custom-form .btn {
+    padding-inline: 11px;
+  }
+  .aura .clock-buttons .circle {
+    width: 46px;
+    height: 46px;
+  }
+}
+@media (max-width: 820px) and (max-height: 701px) {
+  #modal.aura[open] {
+    --head: calc(100px + env(safe-area-inset-top));
+  }
+  .sun-head {
+    grid-template-rows: 42px 42px;
+    gap: 5px;
+  }
+  .sun-head .layouts {
+    padding: 3px;
+  }
+  .sun-head .layouts button {
+    min-height: 34px;
+  }
+  [data-layout] .aura:not(.immersive) .sun-stage {
+    --bottom: max(17px, env(safe-area-inset-bottom));
+    gap: 14px;
+  }
+  [data-layout='halo'] .aura .sun-stage {
+    --sun: max(175px, min(84vw, calc(100dvh - var(--head) - var(--bottom) - 161px)));
+  }
+  [data-layout='petal'] .sun-stage {
+    --flower: max(188px, min(87vw, calc(100dvh - var(--head) - var(--bottom) - 165px)));
+  }
+  [data-layout='shore'] .sun-face {
+    height: min(80vw, 42dvh);
+  }
+  [data-layout] .aura .clockbar {
+    gap: 13px;
+  }
+  [data-layout='halo'] .aura .clock-buttons #start,
+  [data-layout='petal'] .aura .clock-buttons #start {
+    height: 51px;
+  }
+  .aura .durations .chip,
+  [data-layout='shore'] .aura .durations .chip {
+    height: 39px;
+  }
+}
+
+/* Short landscape screens keep the transport beside the artwork. */
+@media (min-width: 535px) and (max-height: 515px) {
+  #modal.aura[open] {
+    --head: calc(54px + env(safe-area-inset-top));
+    --pad: max(2.5vw, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+  .aura .sun-head {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    grid-template-rows: auto;
+    gap: 5px;
+    align-content: center;
+  }
+  .sun-head .layouts {
+    grid-area: 1/2;
+    padding: 2px;
+  }
+  .sun-head .layouts button {
+    width: 38px;
+    height: 36px;
+    min-height: 36px;
+    padding: 0;
+  }
+  .sun-head .layouts button span {
+    display: none;
+  }
+  .sun-title h2 {
+    font-size: 16px;
+  }
+  .sun-title #close {
+    margin: 0;
+  }
+  .sun-head .tool {
+    width: 36px;
+    height: 36px;
+  }
+  .sun-head .sun-tools {
+    grid-area: 1/3;
+    gap: 1px;
+  }
+  [data-layout] #modal.aura:not(.immersive) .sun-stage {
+    --sun: min(48vw, calc(100dvh - var(--head) - 28px));
+    --flower: min(47vw, calc(100dvh - var(--head) - 37px));
+    display: grid;
+    grid-template-columns: 52% 48%;
+    grid-template-rows: auto;
+    gap: 0;
+    align-content: center;
+    align-items: center;
+    padding: 4px var(--pad) max(17px, env(safe-area-inset-bottom));
+  }
+  [data-layout] .aura .sun-face {
+    grid-area: 1/1;
+  }
+  [data-layout='shore'] .aura .sun-face {
+    width: 100%;
+    height: min(45vw, 60dvh);
+  }
+  [data-layout='shore'] .aura .sun-wash {
+    inset: -17% -15% -38% -48%;
+    filter: blur(2vw);
+  }
+  [data-layout='shore'] .aura .sun-wash i:last-child {
+    background: radial-gradient(ellipse 42% 26% at 64% 36%, #bb202bd4, #cf2933e8 72%, transparent);
+  }
+  [data-layout='shore'] .aura-time {
+    font-size: min(16.2vw, 30dvh);
+  }
+  [data-layout] #modal.aura:not(.immersive) .clockbar {
+    display: flex;
+    flex-direction: column;
+    grid-area: 1/2;
+    gap: 21px;
+  }
+  [data-layout] #modal.aura:not(.immersive) .clock-buttons,
+  [data-layout] #modal.aura:not(.immersive) .durations {
+    flex-direction: row;
+    margin: 0;
+    gap: 11px;
+  }
+  [data-layout] #modal.aura:not(.immersive) .durations {
+    gap: 2px;
+  }
+  [data-layout] .aura .durations .chip {
+    height: 38px;
+    font-size: 13px;
+    min-width: 0;
+    width: clamp(44px, 8.3vw, 60px);
+    padding: 0;
+  }
+  [data-layout] .aura .clock-buttons .circle {
+    height: 43px;
+    min-height: 43px;
+    width: 43px;
+  }
+  [data-layout] .aura .clock-buttons #start {
+    width: clamp(113px, 19vw, 157px);
+    height: 50px;
+    font-size: 15px;
+    flex-direction: row;
+    gap: 6px;
+    padding: 0 9px;
+  }
+  [data-layout='shore'] .aura .clock-buttons #start {
+    width: 86px;
+    height: 86px;
+    flex-direction: column;
+    gap: 4px;
+  }
+  [data-layout='petal'] .aura .clock-buttons #start {
+    border-radius: 32px 56px;
+  }
+  [data-layout] .aura #start .ic {
+    width: 18px;
+    height: 18px;
+  }
+  [data-layout] #modal.aura:not(.immersive) #custom-form:not([hidden]) {
+    left: 50%;
+    top: auto;
+    bottom: 100%;
+    padding: 8px;
+    gap: 5px;
+    display: flex;
+    flex-direction: row;
+    transform: translate(-50%, -4px);
+  }
+  .aura #custom-form input {
+    width: 53px;
+    height: 35px;
+    padding: 5px;
+  }
+  .aura #custom-form label {
+    gap: 5px;
+  }
+  .aura #custom-form .btn {
+    padding-inline: 10px;
+    min-height: 35px;
+    font-size: 13px;
+  }
+  [data-layout='petal'] .aura #finished {
+    bottom: -7%;
+  }
+  .aura #finished {
+    font-size: 12px;
+    padding: 4px 13px;
+  }
+  [data-layout] #modal.aura.immersive .sun-stage {
+    --sun: min(67vw, calc(100dvh - 94px));
+    --flower: min(63vw, calc(100dvh - 95px));
+    padding: 8px var(--pad) 74px;
+  }
+  [data-layout='shore'] #modal.aura.immersive .sun-face {
+    height: min(73vw, 66dvh);
+    width: min(92vw, 145dvh);
+  }
+  [data-layout='shore'] #modal.aura.immersive .aura-time {
+    font-size: min(28vw, 37dvh);
+  }
+  [data-layout='shore'] #modal.aura.immersive .sun-wash {
+    inset: -7% -22% -29% -32%;
+  }
+  [data-layout='shore'] #modal.aura.immersive .sun-face::before {
+    inset: -7% -3% 10%;
+    background: radial-gradient(ellipse 46% 45%, #ab2d3119, #bc2834ad 66%, transparent);
+  }
+  #modal.aura.immersive .clockbar {
+    bottom: max(12px, env(safe-area-inset-bottom));
+  }
+}
+@media (forced-colors: active) {
+  .sun-wash,
+  body::before,
+  body::after,
+  .aura::before,
+  .aura::after {
+    display: none;
+  }
+  .aura-time {
+    color: CanvasText;
+    text-shadow: none;
+  }
+  .aura-time .separator i {
+    border: 2px solid CanvasText;
+  }
+  .aura .clock-buttons button,
+  .aura .durations button,
+  .layouts button {
+    border: 1px solid ButtonText;
+  }
+  [aria-pressed='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -4px;
+  }
+  :focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 3px;
+  }
+}

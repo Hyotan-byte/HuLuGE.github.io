@@ -44,7 +44,7 @@ function icon(name, size = 20, extra = '') {
     '</svg>'
   );
 }
-const mark =
-  '<svg viewBox="0 0 44 44" width="40" height="40" aria-hidden="true" fill="currentColor"><g transform="rotate(-12 22 22)"><path d="M22 19C-4-1 16-7 22 15 28-7 48-1 22 19Z"/><path d="M25 22C45-4 51 16 29 22 51 28 45 48 25 22Z"/><path d="M22 25C48 45 28 51 22 29 16 51-4 45 22 25Z"/><path d="M19 22C-1 48-7 28 15 22-7 16-1-4 19 22Z"/></g></svg>';
-const rays =
-  '<svg class="rays" aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="m6 16 3-12M16 23 29 10m-7 23 14-3"/></svg>';
+const mark = `<svg class="brand-sun" viewBox="0 0 40 40" width="39" height="39" fill="none" aria-hidden="true">
+<defs><linearGradient id="sol" x1="8" x2="31" y1="2" y2="39" gradientUnits="userSpaceOnUse">
+<stop stop-color="#ffe656"/><stop offset=".54" stop-color="#f85d3b"/><stop offset="1" stop-color="#f7729f"/></linearGradient></defs>
+<path d="M1 21a19 19 0 0 1 38-1Q29 17 19 21T1 21Zm.5 3q9 4 18-1t19.3 0q-.3 2-1.3 4-10-3.5-18 1t-16-.1Q2 26 1.5 24Zm4.6 8q7 2.8 14-1t15-1A19 19 0 0 1 6 32Z" fill="url(#sol)"/></svg>`;

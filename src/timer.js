@@ -43,6 +43,12 @@ function timerStatus() {
     active = timer.used || timer.end > 0;
   if (chip) {
     chip.hidden = !active;
+    chip.toggleAttribute('data-aura', timer.id === 'aura');
+    if (active)
+      chip.setAttribute(
+        'aria-label',
+        '返回' + (catalog.get(timer.id)?.name || '计时器') + '，剩余 ' + fmt(timer.left)
+      );
     if (active)
       chip.innerHTML = icon(timer.end ? 'clock' : timer.left === 0 ? 'check' : 'pause', 15) + fmt(timer.left);
   }
@@ -52,9 +58,13 @@ function timerStatus() {
   const canvas = $('#live');
   if (canvas) {
     const el = $('#start');
-    el.innerHTML =
+    const mainLabel =
       icon(timer.end ? 'pause' : 'play', 18) +
       (timer.end ? '暂停' : !timer.left ? '再来一次' : timer.used ? '继续' : '开始');
+    if (el.dataset.label !== mainLabel) {
+      el.innerHTML = mainLabel;
+      el.dataset.label = mainLabel;
+    }
     $('#time-live').textContent = fmt(timer.left);
     canvas.setAttribute('aria-label', '剩余 ' + fmt(timer.left));
     const finish = $('#finished');
@@ -76,7 +86,8 @@ function timerStatus() {
     sound.title = (settings().sound ? '关闭' : '开启') + '结束提示音';
     sound.setAttribute('aria-label', sound.title);
     sound.innerHTML = icon(settings().sound ? 'volume' : 'mute', 20);
-    paint(canvas, catalog.get(timer.id), timer.left, timer.total);
+    if (timer.id === 'aura') drawAura(canvas, timer.left, timer.total);
+    else paint(canvas, catalog.get(timer.id), timer.left, timer.total);
   }
 }
 function tick() {
@@ -93,10 +104,10 @@ function tick() {
   }
   timerStatus();
 }
-function timerChanged() {
+function timerChanged(persist = true) {
   clearInterval(ticker);
   if (timer.end) ticker = setInterval(tick, 200);
-  saveLocal(timerKey, timer);
+  if (persist) saveLocal(timerKey, timer);
   timerStatus();
 }
 function startStop() {
@@ -108,7 +119,7 @@ function startStop() {
     if (!timer.left) timer.left = timer.total;
     timer.end = Date.now() + 1000 * timer.left;
     timer.used = true;
-    $('#custom-form').hidden = true;
+    closeCustom();
   }
   timerChanged();
 }
@@ -118,12 +129,19 @@ function setDuration(seconds) {
   timer.left = seconds;
   timer.end = 0;
   timer.used = false;
-  if ($('#custom-form')) $('#custom-form').hidden = true;
+  closeCustom();
   timerChanged();
+}
+function closeCustom() {
+  const form = $('#custom-form');
+  if (!form) return;
+  form.hidden = true;
+  $('#custom').setAttribute('aria-expanded', 'false');
 }
 function toggleCustom() {
   const form = $('#custom-form');
   form.hidden = !form.hidden;
+  $('#custom').setAttribute('aria-expanded', String(!form.hidden));
   if (form.hidden) return;
   $('#mins').value = Math.floor(timer.total / 60);
   $('#secs').value = timer.total % 60;
@@ -132,6 +150,7 @@ function toggleCustom() {
   $('#mins').select();
 }
 function toggleFocus() {
+  closeCustom();
   const big = modal.classList.toggle('immersive');
   const btn = $('#focus');
   btn.title = big ? '退出专注模式' : '进入专注模式';
@@ -140,22 +159,18 @@ function toggleFocus() {
   modal.scrollTop = 0;
   timerStatus();
 }
-function openTimer(id) {
+function openTimer(id, direct = false) {
   const d = catalog.get(id);
   if (!d) return;
+  if (!modal.open) dialogOrigin = currentControl();
   timer.id = d.id;
+  const isAura = id === 'aura';
   const origins =
     d.parents && !soloDesign ? '来自 ' + d.parents.map((k) => catalog.get(k).name).join(' × ') : d.group;
   const extra = `<button id="focus" class="tool" aria-label="进入专注模式" title="进入专注模式">${icon('expand', 18)}</button>${soloDesign ? '' : likeButton(d, 'tool')}`;
-  openDialog(
-    'timer',
-    d.name,
-    `
-    <div class="live-frame"><canvas id="live" role="img" width="720" height="520"></canvas><span class="sr" id="time-live" role="timer"></span>
-      <span id="finished" role="status" hidden></span>
-    </div>
+  const clockControls = `
     <div class="clockbar">
-      <div class="durations">${[5, 15, 25, 45].map((n) => `<button class="chip" data-seconds="${n * 60}">${n} 分</button>`).join('')}<button id="custom" class="chip">自定</button></div>
+      <div class="durations">${[5, 15, 25, 45].map((n) => `<button class="chip" data-seconds="${n * 60}">${n} 分</button>`).join('')}<button id="custom" class="chip" aria-controls="custom-form" aria-expanded="false">自定</button></div>
       <form id="custom-form" hidden>
         <label><input type="number" required inputmode="numeric" min="0" max="99" step="1" id="mins"> 分</label>
         <label><input type="number" required inputmode="numeric" min="0" max="59" step="1" id="secs"> 秒</label>
@@ -167,18 +182,36 @@ function openTimer(id) {
         <button class="circle" id="reset-clock" title="重置倒计时" aria-label="重置倒计时">${icon('reset', 20)}</button>
       </div>
     </div>
-    ${
-      soloDesign
-        ? ''
-        : `<div class="clock-extra">
-      <span>${origins}</span>
-      <button class="download-label" id="save-timer">${icon('download', 16)}下载这款计时器</button>
-    </div>`
-    }`,
-    extra
-  );
+    `;
+  modal.classList.toggle('aura', isAura);
+  if (isAura) {
+    modal.dataset.type = 'timer';
+    modal.innerHTML = `<div class="sun-scene">${auraHeader(d)}<div class="sun-stage">${auraFace()}${clockControls}</div></div>`;
+    if (!modal.open) modal.showModal();
+    modal.scrollTop = 0;
+    updateRoute(true);
+  } else {
+    openDialog(
+      'timer',
+      d.name,
+      `
+      <div class="live-frame"><canvas id="live" role="img" width="720" height="520"></canvas><span class="sr" id="time-live" role="timer"></span>
+      <span id="finished" role="status" hidden></span></div>
+      ${clockControls}
+      ${
+        soloDesign
+          ? ''
+          : `<div class="clock-extra">
+        <span>${origins}</span>
+        <button class="download-label" id="save-timer">${icon('download', 16)}下载这款计时器</button>
+      </div>`
+      }`,
+      extra
+    );
+  }
+  restoreFocus('#start');
   tick();
-  timerChanged();
+  timerChanged(!direct);
   $('#custom-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const seconds = Number($('#mins').value) * 60 + Number($('#secs').value);
@@ -188,6 +221,7 @@ function openTimer(id) {
       return;
     }
     setDuration(seconds);
+    restoreFocus('#start');
   });
   $('#custom-form').addEventListener('input', () => $('#secs').setCustomValidity(''));
 }
@@ -202,14 +236,14 @@ function download(name, content, type = 'text/plain') {
 function standalone() {
   const d = catalog.get(timer.id);
   // Only design parameters and duration go into the file, never votes, favorites or preferences.
-  const saved = { ...d, total: timer.total };
+  const saved = { ...d, total: timer.total, composition: look };
   delete saved.parents;
   const code = $('#logic').textContent.replace(
     /const soloDesign\s*=\s*null\s*;/,
     () => 'const soloDesign=' + JSON.stringify(saved) + ';'
   );
   const out =
-    '<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f8f9fc"><title>' +
+    '<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#fff5f4"><title>' +
     d.name +
     ' · 计时器</title><style>' +
     document.querySelector('style').textContent +
@@ -229,6 +263,6 @@ function restoreClock() {
     timer = saved;
     timer.used = !!timer.used;
     tick();
-    timerChanged();
+    timerChanged(false);
   } else timer = newClock();
 }

@@ -1,19 +1,30 @@
-let pendingImport;
+let pendingImport, dialogOrigin;
 function openDialog(type, title, content, extra = '') {
+  if (!modal.open) dialogOrigin = currentControl();
   modal.dataset.type = type;
   modal.innerHTML = `<div class="dialog-head"><h2 id="dialog-title">${title}</h2><div>
     ${extra}${soloDesign ? '' : `<button class="tool" aria-label="关闭" id="close">${icon('close', 22)}</button>`}</div></div>${content}`;
   if (!modal.open) modal.showModal();
+  else restoreFocus('#close');
   modal.scrollTop = 0;
 }
 function closeDialog() {
   if (soloDesign) return;
-  modal.classList.remove('immersive');
+  const wasAura = modal.classList.contains('aura');
+  if (wasAura) updateRoute(false);
+  modal.classList.remove('immersive', 'aura');
   modal.close();
   modal.innerHTML = '';
   delete modal.dataset.type;
-  if (view === 'collection' && filter === '已收藏') collection();
+  const savedOnly = view === 'collection' && filter === '已收藏';
+  if (savedOnly) collection();
   timerStatus();
+  if (document.activeElement === document.body && !(dialogOrigin && restoreFocus(dialogOrigin))) {
+    if (savedOnly) restoreFocus('[data-filter="已收藏"]');
+    else if (wasAura) restoreFocus($('#timer-return')?.hidden ? '#aura-open' : '#timer-return');
+    else restoreFocus('nav [aria-current]');
+  }
+  dialogOrigin = '';
 }
 function help() {
   openDialog(
@@ -21,6 +32,7 @@ function help() {
     '怎么玩',
     `<div class="dialog-body">
     <ol class="tutorial">
+      <li><b>试试弥散日晕</b><p>点顶部的时钟开始计时。用「日轮」「云岸」「花影」切换构图，倒计时和对决进度不变。</p></li>
       <li><b>先看第一眼</b><p>同一时间，两种设计。点卡片，或按 ← 和 → 选出更喜欢的那款。点右上角的放大按钮可以试用计时器。</p></li>
       <li><b>64 款设计，6 轮决出冠军</b><p>每场胜者晋级。点「换一组」会把当前两款移到本轮末尾，不影响计票。按 Z 或点「撤销」可以反悔。</p></li>
       <li><b>看看你的偏好</b><p>随时打开审美报告，看不同特征的胜出次数，复制色板和设计提示词。每项都能看到实际选择次数。</p></li>
@@ -119,15 +131,23 @@ async function copyText(value, success) {
   }
   toast(success);
 }
+function refreshTheme() {
+  setMode();
+  const dark = settings().theme === 'dark';
+  for (const el of $$('#theme,#clock-theme')) {
+    el.innerHTML = icon(dark ? 'sun' : 'moon', el.id === 'theme' ? 21 : 20);
+    el.setAttribute('aria-label', '切到' + (dark ? '浅' : '深') + '色模式');
+  }
+}
 function switchTheme() {
   settings().theme = settings().theme === 'light' ? 'dark' : 'light';
   save();
-  setMode();
-  header();
-  timerStatus();
+  refreshTheme();
 }
 const handlers = {
   theme: switchTheme,
+  'clock-theme': switchTheme,
+  'aura-open': () => openTimer('aura'),
   help,
   undo: () => action('undo'),
   skip: () => action('s'),
@@ -168,11 +188,16 @@ document.addEventListener('click', (e) => {
   const el = e.target.closest('button');
   if (!el || el.disabled || active) return;
   const data = el.dataset;
-  if (data.view) navTo(data.view);
-  else if (data.vote !== undefined) action(data.vote);
+  if (data.composition) chooseLayout(data.composition);
+  else if (data.view) {
+    const isBrand = el.classList.contains('brand');
+    navTo(data.view);
+    restoreFocus(isBrand ? '.brand' : 'nav [data-view="' + data.view + '"]');
+  } else if (data.vote !== undefined) action(data.vote);
   else if (data.filter) {
     filter = data.filter;
     collection();
+    restoreFocus('.filters [aria-pressed="true"]');
   } else if (data.open) openTimer(data.open);
   else if (data.like) toggleLike(data.like);
   else if (data.brief) {
@@ -195,11 +220,15 @@ document.addEventListener('change', (e) => {
     reportGen = n;
     profile();
   }
+  restoreFocus('.gen-select');
 });
 modal.addEventListener('cancel', (e) => {
   e.preventDefault();
   if (modal.classList.contains('immersive')) toggleFocus();
-  else closeDialog();
+  else if ($('#custom-form') && !$('#custom-form').hidden) {
+    closeCustom();
+    restoreFocus('#custom');
+  } else closeDialog();
 });
 modal.addEventListener('click', (e) => {
   if (e.target !== modal || soloDesign) return;
@@ -218,11 +247,14 @@ document.addEventListener('keydown', (e) => {
     active
   )
     return;
+  if (layoutKeydown(e)) return;
   if (modal.open) {
     if (
       modal.dataset.type === 'timer' &&
       e.code === 'Space' &&
-      (modal.classList.contains('immersive') || !e.target.matches('button') || e.target.id === 'start')
+      ((modal.classList.contains('immersive') && e.target.id === 'focus') ||
+        !e.target.matches('button') ||
+        e.target.id === 'start')
     ) {
       e.preventDefault();
       startStop();
@@ -256,7 +288,58 @@ window.addEventListener('resize', () => {
   }, 130);
 });
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) tick();
+  if (!document.hidden && store) tick();
+});
+// Each tab is free to display its own composition. Re-read shared state so a
+// background comparison tab cannot replace newer choices with its old copy.
+function syncTournament() {
+  const raw = readLocal(key);
+  if (!raw || JSON.stringify(raw) === JSON.stringify(settings())) return;
+  const newHistory = JSON.stringify(settings().sets) !== JSON.stringify(raw.sets);
+  const oldDesign = catalog.get(timer.id);
+  const newLikes = JSON.stringify(settings().liked) !== JSON.stringify(raw.liked);
+  const focused = modal.open ? '' : currentControl();
+  try {
+    store = hydrate(raw);
+  } catch {
+    return;
+  }
+  const oldGen = gen;
+  gen = store.runs.length;
+  if (galleryGen > gen || (galleryGen === oldGen && gen !== oldGen)) {
+    galleryGen = gen;
+    filter = '全部';
+  }
+  if (reportGen > gen || reportGen === oldGen) reportGen = gen;
+  const designChanged =
+    timer.id.startsWith('v') &&
+    newHistory &&
+    JSON.stringify(oldDesign) !== JSON.stringify(catalog.get(timer.id));
+  if (!catalog.has(timer.id) || designChanged) {
+    restoreClock();
+    if (modal.dataset.type === 'timer') closeDialog();
+  }
+  if (newHistory) {
+    if (modal.dataset.type === 'history') closeDialog();
+    render();
+  } else if (newLikes && view === 'collection' && filter === '已收藏') collection();
+  syncLikes();
+  refreshTheme();
+  timerStatus();
+  if (focused && !restoreFocus(focused)) restoreFocus('nav [aria-current]');
+}
+window.addEventListener('storage', (e) => {
+  if (soloDesign || !store) return;
+  if (e.key === key) syncTournament();
+  if (e.key === timerKey) {
+    const saved = readLocal(timerKey);
+    if (!validClock(saved)) return;
+    if (modal.dataset.type === 'timer') saved.id = timer.id;
+    timer = saved;
+    if (timer.end) closeCustom();
+    tick();
+    timerChanged(false);
+  }
 });
 function boot() {
   if (soloDesign) {
@@ -267,14 +350,16 @@ function boot() {
     openTimer(soloDesign.id);
     return;
   }
+  const saved = readLocal(key);
   try {
-    setSeries(readLocal(key) || cleanState());
+    setSeries(saved || cleanState());
   } catch {
     setSeries(cleanState());
     toast('原存档读取失败，已开始新对决。');
   }
-  save();
+  if (JSON.stringify(saved) !== JSON.stringify(settings())) save();
   restoreClock();
   render();
+  if (query.get('timer') === 'aura') openTimer('aura', true);
 }
 Promise.allSettled(Object.values(fonts).map((v) => document.fonts.load(v.replace(' ', ' 32px ')))).then(boot);

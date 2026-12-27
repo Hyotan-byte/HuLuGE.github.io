@@ -38,7 +38,8 @@ function save() {
 }
 function setMode() {
   document.documentElement.dataset.theme = settings().theme;
-  $('meta[name=theme-color]').content = settings().theme === 'dark' ? '#101115' : '#f8f9fc';
+  document.documentElement.dataset.layout = look;
+  $('meta[name=theme-color]').content = settings().theme === 'dark' ? '#241720' : '#fff5f4';
 }
 function setSeries(input) {
   store = hydrate(input);
@@ -99,12 +100,16 @@ function header() {
     ['collection', '设计图鉴', 'grid'],
     ['profile', '审美报告', 'chart'],
   ];
-  const dark = document.documentElement.dataset.theme === 'dark';
+
   topbar.innerHTML = `<div class="head-inner">
     <button data-view="duel" class="brand" aria-label="审美炼蛊首页">${mark}<span>审美炼蛊</span></button>
     <nav aria-label="主导航">${nav.map(([id, v, ic]) => `<button data-view="${id}" ${view === id ? 'aria-current="page"' : ''}>${icon(ic, 19)}${v}</button>`).join('')}</nav>
-    <div class="head-actions"><button id="timer-return" hidden title="回到计时器"></button><button class="tool" id="theme" aria-label="切到${dark ? '浅' : '深'}色模式" title="切换主题">${icon(dark ? 'sun' : 'moon', 21)}</button>
-    <button class="tool" id="help" aria-label="玩法介绍" title="玩法介绍">${icon('help', 22)}</button></div></div>`;
+    <div class="head-actions">
+      ${layoutPicker()}
+      <button id="aura-open" aria-label="打开弥散日晕计时器" title="弥散日晕">${icon('clock', 18)}<span>日晕计时</span></button>
+      <button id="timer-return" hidden title="回到计时器"></button>
+      ${themeButton()}
+      <button class="tool" id="help" aria-label="玩法介绍" title="玩法介绍">${icon('help', 22)}</button></div></div>`;
 }
 function card(d, i) {
   const arrow = i ? 'right' : 'left',
@@ -123,7 +128,7 @@ function duel() {
   app.innerHTML = `<section class="duel">
     <div class="duel-head">
       <div class="stage">${icon('cup', 17)} ${gen > 1 ? `第 ${gen} 代 · ` : ''}第 ${round} 轮 <i></i> ${label}</div>
-      <h1>更喜欢哪款计时器？${rays}</h1>
+      <h1>更喜欢哪款<span>计时器？</span></h1>
       <div class="position"><div class="meter" role="progressbar" aria-label="本轮场次" aria-valuenow="${n}" aria-valuemin="1" aria-valuemax="${total}"><div style="width:${(100 * n) / total}%"></div></div><span><b>${pad(n)}</b><em>/</em>${pad(total)}</span></div>
     </div>
     <div class="match">${card(pair[0], 0)}<div class="versus" aria-hidden="true"><span>VS</span></div>${card(pair[1], 1)}</div>
@@ -137,6 +142,7 @@ function duel() {
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 function action(v) {
   if (active) return;
+  const origin = currentControl();
   const previous = current(),
     season = settings().sets.at(-1);
   if (v === 'undo') {
@@ -153,7 +159,7 @@ function action(v) {
   const selected = vote ? $('.side' + v) : null;
   const finish = () => {
     active = false;
-    if (view !== 'duel' && v !== 'undo') return;
+    if ((view !== 'duel' && v !== 'undo') || updated !== current()) return;
     if (view !== 'duel' || updated.champion || previous.champion) {
       navTo('duel');
     } else {
@@ -166,6 +172,11 @@ function action(v) {
           ],
           { duration: 220, easing: 'ease-out' }
         );
+    }
+    if (origin && !document.activeElement.closest('#top')) {
+      if (updated.champion) restoreFocus('#breed');
+      else if ($(origin) && !$(origin).disabled && $(origin).offsetWidth) restoreFocus(origin);
+      else restoreFocus('.vote');
     }
     if (updated.round > previous.round)
       toast(
@@ -195,11 +206,23 @@ function nextSeason() {
   setSeries({ ...settings(), sets: [...settings().sets, newSeason()] });
   save();
   navTo('duel');
+  restoreFocus('.vote');
   toast('第 ' + gen + ' 代已生成，冠军和 15 款新设计入场。');
 }
 function likeButton(d, kind = 'tile-like') {
   const yes = settings().liked.includes(d.id);
   return `<button class="${kind}" data-like="${d.id}" aria-pressed="${yes}" aria-label="${yes ? '取消收藏' : '收藏'}${d.name}" title="${yes ? '取消收藏' : '收藏'}">${icon('heart', 19)}</button>`;
+}
+function syncLikes() {
+  $$('[data-like]').forEach((el) => {
+    const d = catalog.get(el.dataset.like);
+    if (!d) return;
+    const on = settings().liked.includes(d.id);
+    el.setAttribute('aria-pressed', String(on));
+    el.title = on ? '取消收藏' : '收藏';
+    el.setAttribute('aria-label', el.title + d.name);
+  });
+  if ($('#heart-count')) $('#heart-count').textContent = settings().liked.length;
 }
 function toggleLike(id) {
   const s = settings(),
@@ -208,16 +231,12 @@ function toggleLike(id) {
   if (on) s.liked.push(id);
   else s.liked = s.liked.filter((x) => x !== id);
   save();
-  $$('#modal [data-like],main [data-like]')
-    .filter((el) => el.dataset.like === id)
-    .forEach((el) => {
-      el.setAttribute('aria-pressed', String(on));
-      el.title = on ? '取消收藏' : '收藏';
-      el.setAttribute('aria-label', el.title + d.name);
-    });
+  syncLikes();
   if (view === 'collection') {
-    if (filter === '已收藏' && !on && !modal.open) collection();
-    else if ($('#heart-count')) $('#heart-count').textContent = s.liked.length;
+    if (filter === '已收藏' && !on && !modal.open) {
+      collection();
+      if (!restoreFocus('.tile-like')) restoreFocus('[data-filter="已收藏"]');
+    }
   }
   if (!modal.open) toast(on ? '已收藏「' + d.name + '」' : '已取消收藏');
 }
@@ -290,7 +309,7 @@ function profile() {
   const completed = !!r.champion,
     rec = r.records;
   const heading = view === 'profile' ? '审美报告' : '你的冠军诞生了';
-  const head = `<div class="page-head"><div><h1>${heading}${view === 'duel' ? rays : ''}</h1>
+  const head = `<div class="page-head"><div><h1>${heading}</h1>
     <p>第 ${n} 代 · ${r.deck.length} 款设计 · 已选择 ${rec.length} 次</p></div>
     <div class="head-btns">${genSelect(n)}${rec.length ? `<button class="btn" id="recap">${icon('clock', 17)}对决记录</button>` : ''}</div>
     </div>`;

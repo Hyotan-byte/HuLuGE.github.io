@@ -28,7 +28,7 @@ const licenses = assets
   .join('\n\n');
 const html = read('src/index.html')
   .replace('/* FONTS */', () => faces)
-  .replace('/* STYLES */', () => read('src/ui.css'))
+  .replace('/* STYLES */', () => ['ui', 'sun', 'faces'].map((name) => read('src/' + name + '.css')).join('\n'))
   .replace('/* APP */', () => code)
   .replace('<!-- LICENSES -->', () => licenses);
 mkdirSync('dist', { recursive: true });
